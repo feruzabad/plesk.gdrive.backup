@@ -1,3 +1,7 @@
+# 1.4.1
+
+* Fixed Plesk's REST API failing with HTTP 500 while this extension is enabled (for example DNS record calls made with a customer's API key). The extension now loads its bundled libraries only when it talks to Google Drive, so they no longer replace the versions Plesk's own extensions use.
+
 # 1.4.0
 
 * Subscription folders in Google Drive are now named after the domain (for example `<folder>/example.com`) instead of `<folder>/subscription-<id>`. Existing folders are renamed automatically, and a folder follows the domain when it is renamed in Plesk, so backups made under the old name stay visible. Folders are still identified by the subscription ID.
