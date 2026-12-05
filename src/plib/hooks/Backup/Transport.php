@@ -2,11 +2,6 @@
 
 declare(strict_types=1);
 
-$autoload = __DIR__ . '/../../vendor/autoload.php';
-if (file_exists($autoload)) {
-    require_once $autoload;
-}
-
 final class Modules_GdriveBackup_Backup_Transport extends pm_Hook_Backup_Transport
 {
     private ?Modules_GdriveBackup_Settings $settings = null;
@@ -28,7 +23,9 @@ final class Modules_GdriveBackup_Backup_Transport extends pm_Hook_Backup_Transpo
             is_string($objectTypeValue) ? $objectTypeValue : '',
             $objectIdInt
         );
-        $this->fs = new Modules_GdriveBackup_Drive_FileSystem($this->settings);
+        // The file system is created on first use: Plesk also initializes transports
+        // just to list or describe them, and that must not load the vendor libraries.
+        $this->fs = null;
     }
 
     #[\Override]
@@ -68,12 +65,11 @@ final class Modules_GdriveBackup_Backup_Transport extends pm_Hook_Backup_Transpo
     #[\Override]
     public function check(): array
     {
-        $fs = $this->fs;
-        if ($fs === null) {
+        if ($this->settings === null) {
             return ['errors' => ['Google Drive transport is not initialized.'], 'warnings' => []];
         }
         try {
-            return $fs->check();
+            return $this->fs()->check();
         } catch (Throwable $e) {
             return ['errors' => [$e->getMessage()], 'warnings' => []];
         }
@@ -217,12 +213,11 @@ final class Modules_GdriveBackup_Backup_Transport extends pm_Hook_Backup_Transpo
     #[\Override]
     public function getQuota(): array
     {
-        $fs = $this->fs;
-        if ($fs === null) {
+        if ($this->settings === null) {
             return [];
         }
         try {
-            return $fs->getQuota();
+            return $this->fs()->getQuota();
         } catch (Throwable) {
             return [];
         }
@@ -249,7 +244,12 @@ final class Modules_GdriveBackup_Backup_Transport extends pm_Hook_Backup_Transpo
 
     private function fs(): Modules_GdriveBackup_Drive_FileSystem
     {
-        return $this->fs ?? throw new pm_Exception('Google Drive transport is not initialized.');
+        if ($this->fs !== null) {
+            return $this->fs;
+        }
+        $settings = $this->settings ?? throw new pm_Exception('Google Drive transport is not initialized.');
+
+        return $this->fs = new Modules_GdriveBackup_Drive_FileSystem($settings);
     }
 
     /**
