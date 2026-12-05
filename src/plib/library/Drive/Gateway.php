@@ -33,6 +33,7 @@ final class Modules_GdriveBackup_Drive_Gateway
         private readonly Modules_GdriveBackup_Settings $settings,
         private readonly bool $persistTokens = true,
     ) {
+        Modules_GdriveBackup_Vendor::load();
     }
 
     public function getClient(): \Google\Client
